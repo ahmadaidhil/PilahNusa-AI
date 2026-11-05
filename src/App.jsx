@@ -11,6 +11,10 @@ import GuidePage from './pages/GuidePage';
 import ChatbotPage from './pages/ChatbotPage';
 import ErrorBoundary from './components/ErrorBoundary';
 import { getOrCreateUserId } from './utils/userUtils';
+import { AdminAuthProvider } from './context/AdminAuthContext';
+import ProtectedRoute from './components/admin/ProtectedRoute';
+import AdminLoginPage from './pages/admin/AdminLoginPage';
+import AdminDashboardPage from './pages/admin/AdminDashboardPage';
 
 /**
  * Root application component with routing and toast context
@@ -25,22 +29,35 @@ function App() {
     <ErrorBoundary>
       <ToastProvider>
         <BrowserRouter>
-          {/* Skip to main content — accessibility */}
-          <a href="#main-content" className="skip-link">
-            Lewati ke konten utama
-          </a>
+          <AdminAuthProvider>
+            {/* Skip to main content — accessibility */}
+            <a href="#main-content" className="skip-link">
+              Lewati ke konten utama
+            </a>
 
-          <Layout>
-            <Routes>
-              <Route path="/" element={<HomePage />} />
-              <Route path="/scan" element={<ScanPage />} />
-              <Route path="/result/:id" element={<ResultPage />} />
-              <Route path="/history" element={<HistoryPage />} />
-              <Route path="/chatbot" element={<ChatbotPage />} />
-              <Route path="/guide" element={<GuidePage />} />
-              {/* <Route path="/team" element={<TeamPage />} /> */}{/* HIDDEN: Tim Pengembang */}
-            </Routes>
-          </Layout>
+            <Layout>
+              <Routes>
+                <Route path="/" element={<HomePage />} />
+                <Route path="/scan" element={<ScanPage />} />
+                <Route path="/result/:id" element={<ResultPage />} />
+                <Route path="/history" element={<HistoryPage />} />
+                <Route path="/chatbot" element={<ChatbotPage />} />
+                <Route path="/guide" element={<GuidePage />} />
+                {/* <Route path="/team" element={<TeamPage />} /> */}{/* HIDDEN: Tim Pengembang */}
+                
+                {/* Admin Routes */}
+                <Route path="/admin/login" element={<AdminLoginPage />} />
+                <Route
+                  path="/admin"
+                  element={
+                    <ProtectedRoute>
+                      <AdminDashboardPage />
+                    </ProtectedRoute>
+                  }
+                />
+              </Routes>
+            </Layout>
+          </AdminAuthProvider>
 
         <style>{`
           .skip-link {

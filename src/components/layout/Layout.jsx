@@ -10,6 +10,12 @@ import BottomNav from './BottomNav';
 const Layout = ({ children }) => {
   const location = useLocation();
   const isHomePage = location.pathname === '/';
+  const isAdminRoute = location.pathname.startsWith('/admin');
+
+  // If on admin route, render full-width admin layout without public sidebar/bottom nav
+  if (isAdminRoute) {
+    return <main id="main-content" tabIndex={-1} style={{ width: '100%', minHeight: '100vh' }}>{children}</main>;
+  }
 
   return (
     <div className="layout">
