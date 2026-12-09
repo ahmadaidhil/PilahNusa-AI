@@ -50,6 +50,8 @@ const AdminDashboardPage = () => {
   const [stats, setStats] = useState(null);
   const [wasteClasses, setWasteClasses] = useState({});
   const [scanHistory, setScanHistory] = useState([]);
+  const [feedbackList, setFeedbackList] = useState([]);
+  const [feedbackConfigured, setFeedbackConfigured] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [isRefreshing, setIsRefreshing] = useState(false);
 
@@ -74,15 +76,18 @@ const AdminDashboardPage = () => {
       const headers = getAuthHeaders();
 
       // Parallel requests
-      const [statsRes, wasteRes, historyRes] = await Promise.all([
+      const [statsRes, wasteRes, historyRes, feedbackRes] = await Promise.all([
         axios.get('/api/admin/stats', { headers }),
         axios.get('/api/admin/waste-data', { headers }),
-        axios.get('/api/history'),
+        axios.get('/api/admin/history', { headers }),
+        axios.get('/api/admin/feedback', { headers }).catch(() => ({ data: { configured: false, items: [] } })),
       ]);
 
       setStats(statsRes.data);
       setWasteClasses(wasteRes.data);
       setScanHistory(historyRes.data || []);
+      setFeedbackConfigured(Boolean(feedbackRes.data?.configured));
+      setFeedbackList(feedbackRes.data?.items || []);
     } catch (error) {
       console.error('[Admin] Fetch error:', error);
       if (error.response?.status === 401 || error.response?.status === 403) {
@@ -610,22 +615,62 @@ const AdminDashboardPage = () => {
         {activeTab === 'feedback' && (
           <div className="admin-tab-content animate-fade-in">
             <div className="admin-panel">
-              <h3 className="admin-panel__title">Masukan & Rating Pengguna</h3>
-              <p className="admin-panel__subtitle">Ulasan bintang (1-5) dan saran yang dikirimkan oleh pengguna aplikasi.</p>
-
-              <div className="admin-feedback-info-box">
-                <p>
-                  Sistem menyimpan feedback pengguna secara langsung ke tabel <code>user_feedback</code> di Supabase jika kredensial cloud terhubung, serta menyimpannya di cache peramban pengguna.
-                </p>
-              </div>
-
-              <div className="admin-feedback-cards">
-                <div className="admin-feedback-empty">
-                  <MessageSquare size={36} color="var(--color-primary)" />
-                  <h4>Integrasi Feedback Siap</h4>
-                  <p>Seluruh masukan pengguna dapat ditinjau secara terpusat melalui konsol Supabase (tabel <code>user_feedback</code>).</p>
+              <div className="admin-panel__header-row">
+                <div>
+                  <h3 className="admin-panel__title" style={{ margin: 0 }}>Masukan & Rating Pengguna</h3>
+                  <p className="admin-panel__subtitle" style={{ marginBottom: 0 }}>Ulasan bintang (1-5) dan saran yang dikirimkan oleh pengguna aplikasi.</p>
                 </div>
+                <span className="admin-count-badge">{feedbackList.length} Ulasan</span>
               </div>
+
+              {!feedbackConfigured ? (
+                <>
+                  <div className="admin-feedback-info-box">
+                    <p style={{ margin: 0 }}>
+                      Tambahkan <code>SUPABASE_URL</code> dan <code>SUPABASE_SERVICE_ROLE_KEY</code> di environment server (<code>.env</code> / Vercel) untuk menampilkan ulasan dari tabel <code>user_feedback</code> secara langsung di sini.
+                    </p>
+                  </div>
+
+                  <div className="admin-feedback-cards">
+                    <div className="admin-feedback-empty">
+                      <MessageSquare size={36} color="var(--color-primary)" />
+                      <h4>Menunggu Koneksi Supabase Server</h4>
+                      <p>Setelah kredensial Supabase aktif, seluruh masukan pengguna akan dimuat otomatis di tab ini.</p>
+                    </div>
+                  </div>
+                </>
+              ) : feedbackList.length === 0 ? (
+                <div className="admin-feedback-cards">
+                  <div className="admin-feedback-empty">
+                    <MessageSquare size={36} color="var(--color-primary)" />
+                    <h4>Belum Ada Ulasan</h4>
+                    <p>Tabel <code>user_feedback</code> di Supabase sudah terhubung, namun belum ada ulasan dari pengguna.</p>
+                  </div>
+                </div>
+              ) : (
+                <div className="admin-feedback-list">
+                  {feedbackList.map((fb, idx) => (
+                    <div key={fb.userId || idx} className="admin-feedback-item">
+                      <div className="admin-feedback-item__top">
+                        <span className="admin-feedback-stars" aria-label={`Rating ${fb.rating} dari 5`}>
+                          {'★'.repeat(Math.max(1, Math.min(5, fb.rating || 0)))}
+                          {'☆'.repeat(Math.max(0, 5 - (fb.rating || 0)))}
+                          <span className="admin-feedback-score">({fb.rating}/5)</span>
+                        </span>
+                        <span className="admin-feedback-date">
+                          {fb.createdAt
+                            ? new Date(fb.createdAt).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' })
+                            : '-'}
+                        </span>
+                      </div>
+                      <p className="admin-feedback-msg">
+                        {fb.feedbackMessage || <em style={{ color: 'var(--color-text-tertiary)' }}>Tanpa komentar teks</em>}
+                      </p>
+                      <code className="admin-id-code">User: {String(fb.userId || '').substring(0, 10)}...</code>
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
           </div>
         )}
@@ -1588,6 +1633,56 @@ const AdminDashboardPage = () => {
           font-size: 0.85rem;
           color: var(--color-text-secondary);
           line-height: 1.5;
+        }
+
+        .admin-feedback-list {
+          display: grid;
+          grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+          gap: 14px;
+          margin-top: 12px;
+        }
+
+        .admin-feedback-item {
+          background: #F8FAFC;
+          border: 1px solid var(--color-border);
+          border-radius: var(--radius-lg);
+          padding: 14px 16px;
+          display: flex;
+          flex-direction: column;
+          gap: 8px;
+        }
+
+        .admin-feedback-item__top {
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          gap: 8px;
+        }
+
+        .admin-feedback-stars {
+          color: #F59E0B;
+          font-size: 0.95rem;
+          letter-spacing: 1px;
+          font-weight: 700;
+        }
+
+        .admin-feedback-score {
+          margin-left: 6px;
+          font-size: 0.78rem;
+          color: var(--color-text-secondary);
+          letter-spacing: 0;
+        }
+
+        .admin-feedback-date {
+          font-size: 0.75rem;
+          color: var(--color-text-tertiary);
+        }
+
+        .admin-feedback-msg {
+          margin: 0;
+          font-size: 0.875rem;
+          color: var(--color-text-primary);
+          line-height: 1.45;
         }
 
         .admin-empty-text {

@@ -6,14 +6,19 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const DATA_FILE = path.join(__dirname, '../data/history.json');
 
-// Ensure data directory exists
+// Ensure data directory exists (skip in Vercel read-only serverless environment)
 const ensureDataDir = () => {
-  const dir = path.dirname(DATA_FILE);
-  if (!fs.existsSync(dir)) {
-    fs.mkdirSync(dir, { recursive: true });
-  }
-  if (!fs.existsSync(DATA_FILE)) {
-    fs.writeFileSync(DATA_FILE, JSON.stringify([]));
+  if (process.env.VERCEL) return;
+  try {
+    const dir = path.dirname(DATA_FILE);
+    if (!fs.existsSync(dir)) {
+      fs.mkdirSync(dir, { recursive: true });
+    }
+    if (!fs.existsSync(DATA_FILE)) {
+      fs.writeFileSync(DATA_FILE, JSON.stringify([]));
+    }
+  } catch (error) {
+    console.warn('[HistoryModel] Unable to initialize local history.json:', error.message);
   }
 };
 
@@ -24,6 +29,7 @@ class HistoryModel {
 
   getAll() {
     try {
+      if (!fs.existsSync(DATA_FILE)) return [];
       const data = fs.readFileSync(DATA_FILE, 'utf8');
       return JSON.parse(data);
     } catch (error) {
@@ -33,6 +39,7 @@ class HistoryModel {
   }
 
   saveAll(data) {
+    if (process.env.VERCEL) return false;
     try {
       fs.writeFileSync(DATA_FILE, JSON.stringify(data, null, 2));
       return true;

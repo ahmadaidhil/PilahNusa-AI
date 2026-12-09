@@ -9,7 +9,9 @@ import {
   getWasteClasses,
   updateWasteClass,
   getAdminStats,
+  getAdminHistory,
   deleteScanAudit,
+  getAdminFeedback,
 } from '../controllers/adminController.js';
 
 const router = express.Router();
@@ -33,6 +35,8 @@ router.post('/admin/login', loginAdmin);
 router.get('/admin/stats', verifyAdminToken, getAdminStats);
 router.get('/admin/waste-data', verifyAdminToken, getWasteClasses);
 router.put('/admin/waste-data/:name', verifyAdminToken, updateWasteClass);
+router.get('/admin/history', verifyAdminToken, getAdminHistory);
 router.delete('/admin/history/:id', verifyAdminToken, deleteScanAudit);
+router.get('/admin/feedback', verifyAdminToken, getAdminFeedback);
 
 export default router;

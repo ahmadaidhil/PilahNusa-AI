@@ -5,7 +5,10 @@
       "src": "server/server.js",
       "use": "@vercel/node",
       "config": {
-        "includeFiles": ["server/data/tfjs_model/**"]
+        "includeFiles": [
+          "server/data/tfjs_model/**",
+          "server/data/waste_data.json"
+        ]
       }
     },
     {

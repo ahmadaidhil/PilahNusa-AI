@@ -6,6 +6,10 @@ import { v4 as uuidv4 } from 'uuid';
 import HistoryModel from '../models/HistoryModel.js';
 import { localFileHandler } from '../localFileHandler.js';
 import sharp from 'sharp';
+import {
+  isSupabaseAdminConfigured,
+  fetchWasteClassesFromSupabase,
+} from '../services/supabaseAdmin.js';
 
 // Set to 'graph' for tfjs_graph_model or 'layers' for layers-model
 
@@ -48,6 +52,25 @@ export const reloadWasteDataMap = () => {
   return getWasteDataMap();
 };
 
+/**
+ * Loads waste class metadata from Supabase when configured (ensuring fresh data across
+ * serverless instances), falling back to local waste_data.json otherwise.
+ */
+export const getWasteDataMapAsync = async () => {
+  if (isSupabaseAdminConfigured()) {
+    try {
+      const supabaseMap = await fetchWasteClassesFromSupabase();
+      if (supabaseMap && Object.keys(supabaseMap).length > 0) {
+        cachedWasteDataMap = supabaseMap;
+        return supabaseMap;
+      }
+    } catch (err) {
+      console.error('[WasteData] Supabase fetch failed, falling back to local JSON:', err.message);
+    }
+  }
+  return getWasteDataMap();
+};
+
 // --- Model Loading (Singleton) ---
 let model = null;
 
@@ -65,7 +88,8 @@ export const __resetModelForTesting = () => {
   model = null;
 };
 
-// Pre-load the model when server starts
+// Pre-load waste data & AI model when server starts
+getWasteDataMap();
 loadModel().catch(err => console.error('[AI] Failed to pre-load model:', err));
 
 
@@ -147,7 +171,7 @@ export const classifyWaste = async (req, res, next) => {
     }
 
     const predictedLabelName = CLASS_LABELS[classIndex] || 'Unknown';
-    const wasteDataMap = getWasteDataMap();
+    const wasteDataMap = await getWasteDataMapAsync();
     const richData = wasteDataMap[predictedLabelName] || {};
     const confidence = parseFloat((maxProb * 100).toFixed(2));
 
@@ -175,7 +199,11 @@ export const classifyWaste = async (req, res, next) => {
       result: finalResult
     };
 
-    HistoryModel.add(historyItem);
+    try {
+      HistoryModel.add(historyItem);
+    } catch (historyErr) {
+      console.warn('[History] Skipped local JSON write:', historyErr.message);
+    }
 
     // Cleanup uploaded image
     fs.unlink(imagePath, (err) => {
