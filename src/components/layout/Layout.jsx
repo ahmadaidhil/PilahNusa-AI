@@ -1,6 +1,7 @@
 import React from 'react';
 import { Link, useLocation } from 'react-router-dom';
-// import { Users } from 'lucide-react'; // HIDDEN: Tim Pengembang
+import { ShieldCheck } from 'lucide-react';
+import { useAdminAuth } from '../../context/AdminAuthContext';
 import Sidebar from './Sidebar';
 import BottomNav from './BottomNav';
 
@@ -9,6 +10,7 @@ import BottomNav from './BottomNav';
  */
 const Layout = ({ children }) => {
   const location = useLocation();
+  const { isAuthenticated } = useAdminAuth();
   const isHomePage = location.pathname === '/';
   const isAdminRoute = location.pathname.startsWith('/admin');
 
@@ -27,18 +29,18 @@ const Layout = ({ children }) => {
         {children}
       </main>
 
-      {/* HIDDEN: Mobile Floating Team Button
+      {/* Mobile Admin Login Button on Home */}
       {isHomePage && (
         <Link
-          to="/team"
-          className="mobile-team-btn animate-fade-in"
-          aria-label="Tim Pengembang"
-          id="btn-mobile-team"
+          to={isAuthenticated ? '/admin' : '/admin/login'}
+          className="mobile-admin-btn animate-fade-in"
+          aria-label={isAuthenticated ? 'Console Admin' : 'Login Admin'}
+          id="btn-mobile-admin-login"
         >
-          <Users size={26} color="var(--color-primary)" />
+          <ShieldCheck size={16} color="var(--color-primary-dark)" aria-hidden="true" />
+          <span>{isAuthenticated ? 'Admin' : 'Login Admin'}</span>
         </Link>
       )}
-      */}
 
       {/* Mobile Bottom Nav */}
       <BottomNav />
@@ -57,26 +59,30 @@ const Layout = ({ children }) => {
           overflow-x: hidden;
         }
 
-        /* Mobile Team Button Style */
-        .mobile-team-btn {
+        /* Mobile Admin Login Button */
+        .mobile-admin-btn {
           position: absolute;
-          top: 20px;
-          right: 20px;
-          width: 52px;
-          height: 52px;
+          top: 16px;
+          right: 16px;
+          height: 36px;
+          padding: 0 12px;
           background: var(--color-primary-bg);
+          border: 1px solid var(--color-primary-bg-md);
           border-radius: var(--radius-full);
-          display: flex;
+          display: inline-flex;
           align-items: center;
-          justify-content: center;
-          box-shadow: 0 4px 12px rgba(34, 197, 94, 0.08);
-          color: var(--color-primary);
+          gap: 6px;
+          box-shadow: 0 2px 8px rgba(34, 197, 94, 0.12);
+          color: var(--color-primary-dark);
+          font-size: 0.78rem;
+          font-weight: 700;
+          text-decoration: none;
           z-index: 99;
-          transition: transform var(--transition-fast), box-shadow var(--transition-fast), background var(--transition-fast);
+          transition: transform var(--transition-fast), background var(--transition-fast);
         }
 
-        .mobile-team-btn:active {
-          transform: scale(0.92);
+        .mobile-admin-btn:active {
+          transform: scale(0.95);
           background: var(--color-primary-bg-md);
         }
 
@@ -91,9 +97,9 @@ const Layout = ({ children }) => {
           }
         }
 
-        /* Hide mobile team button on desktop screen sizes */
+        /* Hide mobile admin button on desktop screen sizes */
         @media (min-width: 1024px) {
-          .mobile-team-btn {
+          .mobile-admin-btn {
             display: none;
           }
         }

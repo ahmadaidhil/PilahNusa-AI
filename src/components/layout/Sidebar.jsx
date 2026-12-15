@@ -1,6 +1,7 @@
 import React from 'react';
 import { NavLink } from 'react-router-dom';
-import { Home, Camera, Clock, BookOpen, Leaf, Users, BotMessageSquare } from 'lucide-react';
+import { Home, Camera, Clock, BookOpen, Leaf, BotMessageSquare, ShieldCheck } from 'lucide-react';
+import { useAdminAuth } from '../../context/AdminAuthContext';
 
 const NAV_ITEMS = [
   { path: '/', label: 'Beranda', icon: Home, exact: true },
@@ -15,6 +16,8 @@ const NAV_ITEMS = [
  * Desktop sidebar navigation
  */
 const Sidebar = () => {
+  const { isAuthenticated } = useAdminAuth();
+
   return (
     <aside className="sidebar" aria-label="Navigasi utama">
       {/* Logo */}
@@ -49,6 +52,19 @@ const Sidebar = () => {
           </NavLink>
         ))}
       </nav>
+
+      {/* Admin Login Shortcut */}
+      <NavLink
+        to={isAuthenticated ? '/admin' : '/admin/login'}
+        className={({ isActive }) =>
+          `sidebar__admin-btn ${isActive ? 'sidebar__admin-btn--active' : ''}`
+        }
+        id="btn-sidebar-admin-login"
+        aria-label={isAuthenticated ? 'Buka Console Admin' : 'Login Admin'}
+      >
+        <ShieldCheck size={17} aria-hidden="true" />
+        <span>{isAuthenticated ? 'Console Admin' : 'Login Admin'}</span>
+      </NavLink>
 
       {/* Bottom Help Card */}
       <div className="sidebar__help-card" aria-label="Bantu Lingkungan">
@@ -168,7 +184,38 @@ const Sidebar = () => {
           background: var(--color-primary-bg);
           border: 1px solid var(--color-primary-bg-md);
           border-radius: var(--radius-lg);
+        }
+
+        .sidebar__admin-btn {
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          gap: 8px;
+          padding: 10px 12px;
+          border-radius: var(--radius-lg);
+          border: 1px solid var(--color-border);
+          background: #F8FAFC;
+          color: var(--color-text-secondary);
+          font-size: 0.85rem;
+          font-weight: 600;
+          font-family: var(--font-body);
+          text-decoration: none;
           margin-top: auto;
+          margin-bottom: 4px;
+          transition: all var(--transition-fast);
+        }
+
+        .sidebar__admin-btn:hover {
+          background: var(--color-primary-bg);
+          border-color: var(--color-primary-bg-md);
+          color: var(--color-primary-dark);
+        }
+
+        .sidebar__admin-btn--active {
+          background: var(--color-primary-bg);
+          border-color: var(--color-primary);
+          color: var(--color-primary-dark);
+          font-weight: 700;
         }
 
         .sidebar__help-icon {
