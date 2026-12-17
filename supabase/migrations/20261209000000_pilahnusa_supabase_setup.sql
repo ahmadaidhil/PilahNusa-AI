@@ -50,8 +50,9 @@ create policy "Public can read waste classes"
   to anon, authenticated
   using (true);
 
-grant usage on schema public to anon, authenticated;
+grant usage on schema public to anon, authenticated, service_role;
 grant select on public.waste_classes to anon, authenticated;
+grant all on table public.waste_classes, public.scan_history, public.user_feedback to service_role;
 
 -- 2. Table: scan_history (used by frontend supabaseClient.js & Admin Audit/Stats)
 create table if not exists public.scan_history (
